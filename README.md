@@ -1,6 +1,8 @@
-# Duplicate File Finder v2.2 🚀
+# Duplicate File Finder v2.3 🚀
 
 A powerful and fast tool to find and manage duplicate files, optimized for large media libraries (Videos & RAW photos). This app features a smart three-pass hashing system to handle GB-sized files in seconds and includes full Hebrew (RTL) support.
+
+See [CHANGELOG.txt](./CHANGELOG.txt) for the version history.
 
 ---
 
@@ -15,7 +17,13 @@ A powerful and fast tool to find and manage duplicate files, optimized for large
 * **Pause and Cancel:** Pause or cancel a running scan from the action bar.
 * **Saved Preferences:** Remember folders, filters, search text, and sort order locally.
 * **Search and Sort:** Find results by name/path and sort by space, copy count, or name.
+* **Modern Scan Filters:** Clearly labeled extension, size, and folder-exclusion fields with always-visible hints.
 * **Modern Interface:** Sidebar controls, rounded cards, and system light/dark appearance.
+
+## What's New in v2.3
+
+* Give each scan filter a persistent label and visible guidance, even while the field is focused.
+* Group optional filters in a compact card with examples for extensions, file sizes, and excluded folders.
 
 ## What's New in v2.2
 
