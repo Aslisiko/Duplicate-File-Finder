@@ -1,11 +1,11 @@
 # Duplicate File Finder — Help
 
-Version: 2.0  
+Version: 2.2
 Platform: Linux / Windows (also works on macOS)
 
 ## What this app does
 
-This app scans a folder and finds **duplicate files** (same content), then lets you safely send selected duplicates to your system Trash/Recycle Bin.
+This app scans one folder for internal duplicates or compares two folder trees for matching files, then lets you safely send selected duplicates to your system Trash/Recycle Bin.
 
 It uses a fast 3-pass method:
 1. Group by file size
@@ -20,13 +20,21 @@ It uses a fast 3-pass method:
 - Packages:
   - `customtkinter`
   - `send2trash`
+  - `Pillow` (image thumbnails)
   - `python-bidi` (optional, for better Hebrew/RTL display)
   - `arabic-reshaper` (optional, for better Hebrew/RTL display)
+  - `opencv-python-headless` (optional, for video thumbnails)
 
 Install:
 
 ```bash
-pip install customtkinter send2trash python-bidi arabic-reshaper
+pip install -r requirements.txt
+```
+
+For optional video thumbnails:
+
+```bash
+pip install opencv-python-headless
 ```
 
 ---
@@ -43,18 +51,16 @@ python main.py
 
 ## How to use
 
-1. Click **📂 Choose Directory** and select a folder.
-2. Click **🔍 Scan for Duplicates**.
-3. Wait for scan to complete (progress bar + status text shown).
+1. Choose **Folder 1**. Optionally choose **Folder 2** to compare across both trees.
+2. Click **Scan for duplicates**. Folder 2 comparisons only show matches spanning both folders.
+3. Follow scan steps, progress, rate, and ETA; pause or cancel if needed.
 4. Review duplicate groups in the results list.
-5. Select files to remove:
-   - **☑ Select All**: mark all files.
-   - **🕐 Select Older**: keep newest file in each group, mark older copies.
-   - **🕒 Select Newer**: keep oldest file in each group, mark newer copies.
-6. (Optional) Click **👁** to preview/open a file with your system default app.
-7. Click **🗑 Send to Trash** to move selected files to Trash/Recycle Bin.
+5. Search/sort results, or use **Select older** / **Select newer** to choose copies to remove.
+6. Use **Preview** to open a file with its system app, or **Folder** to show its location.
+7. Click **Move to Trash** to send selected files to Trash/Recycle Bin.
 
-After deletion, the app automatically rescans the folder.
+The app updates results after trashing without rescanning. It refuses to trash every copy in a duplicate group.
+Image thumbnails use Pillow; video thumbnails require optional OpenCV.
 
 ---
 
@@ -65,6 +71,8 @@ After deletion, the app automatically rescans the folder.
   - Number of duplicate copies
   - Estimated wasted space
 - In each group, the **oldest file name is highlighted** (amber color) when dates differ.
+- Search and sort apply to all scan results; smart selection covers all visible matches, including groups not yet rendered.
+- The last folders and filter/search preferences are saved locally.
 
 ---
 
@@ -73,6 +81,7 @@ After deletion, the app automatically rescans the folder.
 - Deletion is **not permanent** when `send2trash` is installed.
 - Files are moved to system Trash/Recycle Bin and can usually be restored.
 - If `send2trash` is missing, the app shows an error and does not delete.
+- The app prevents selecting every copy in the same duplicate group for trashing.
 
 ---
 
@@ -101,13 +110,13 @@ Restart the app after installation.
 
 The scanner ignores files it cannot access (permission errors, locked files, OS errors).
 
-### 4) Preview button does nothing
+### 4) Thumbnail or Preview is unavailable
 
 - Linux: requires `xdg-open`
 - Windows: uses default file association
 - macOS: uses `open`
 
-Make sure your system has a default application for that file type.
+Make sure your system has a default application for that file type. Video thumbnails also require `opencv-python-headless`.
 
 ---
 

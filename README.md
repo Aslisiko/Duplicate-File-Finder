@@ -1,4 +1,4 @@
-# Duplicate File Finder v2.0 🚀
+# Duplicate File Finder v2.2 🚀
 
 A powerful and fast tool to find and manage duplicate files, optimized for large media libraries (Videos & RAW photos). This app features a smart three-pass hashing system to handle GB-sized files in seconds and includes full Hebrew (RTL) support.
 
@@ -9,64 +9,59 @@ A powerful and fast tool to find and manage duplicate files, optimized for large
 * **Hebrew Support:** Full BiDi and RTL support for filenames and interface.
 * **Safety First:** Files are moved to the system Trash instead of permanent deletion.
 * **Smart Selection:** Automatically select older or newer copies for quick cleanup.
-* **Image/Video Preview:** Open files directly from the app to verify content.
+* **Media Thumbnails:** Load one image or video thumbnail per duplicate group; click the thumbnail or Preview to open the file.
+* **Show in Folder:** Open the containing folder beside each file's Preview action.
+* **Two-Folder Comparison:** Select a second folder to find matches spanning both folders; leave it empty to scan within the first folder.
+* **Pause and Cancel:** Pause or cancel a running scan from the action bar.
+* **Saved Preferences:** Remember folders, filters, search text, and sort order locally.
+* **Search and Sort:** Find results by name/path and sort by space, copy count, or name.
+* **Modern Interface:** Sidebar controls, rounded cards, and system light/dark appearance.
+
+## What's New in v2.2
+
+* Compare two folder trees and show only duplicate groups with copies in both.
+* Keep Hebrew and Arabic filenames, extensions, and paths in a consistent visual order.
+* Show scan phases, percentage, processing rate, ETA, and current file.
+* Display image thumbnails with Pillow. Video frame thumbnails are optional and require OpenCV:
+  ```bash
+  pip install opencv-python-headless
+  ```
+  Without OpenCV, videos still open in the system player and show a fallback tile.
+* Keep at least one copy in every group when moving files to Trash.
+
+Settings are stored locally in the user's application data folder.
 
 ---
 
 ## Installation & Setup 🛠️
 
-Follow these steps to set up the project on your local machine. It is highly recommended to use a Virtual Environment (VENV).
+Use a virtual environment to install and run the application.
 
-### 1. Clone the repository
-```bash
-git clone [https://github.com/Aslisiko/Duplicate-File-Finder.git](https://github.com/Aslisiko/Duplicate-File-Finder.git)
-cd Duplicate-File-Finder
+### Windows (PowerShell)
 
-
-### 2. Create and Activate Virtual Environment (VENV)
-Windows (PowerShell):
-
-PowerShell
-# Create the environment
-python -m venv venv
-
-# Activate the environment
-.\venv\Scripts\activate
-Linux / Mac:
-
-Bash
-# Create the environment
-python3 -m venv venv
-
-# Activate the environment
-source venv/bin/activate
-
-
-### 3. Install Required Dependencies
-Once the environment is active, install all necessary libraries:
-
-Bash
-pip install customtkinter Send2Trash Pillow python-bidi arabic-reshaper
-
-
-### 4. Run the Application
-Bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
 python main.py
+```
 
+### Linux / macOS
 
-### Requirements 📦
-The application relies on the following libraries:
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python main.py
+```
 
-customtkinter - Modern UI and dark mode support.
+Video thumbnails are optional. To enable them, install OpenCV in the active environment:
 
-Send2Trash - Safe deletion to the system's recycle bin/trash.
+```bash
+pip install opencv-python-headless
+```
 
-Pillow - Image handling and thumbnail generation.
-
-python-bidi & arabic-reshaper - Proper Hebrew (RTL) text rendering.
-
-###Technical Note
-This project uses from __future__ import annotations to ensure compatibility with modern Python type hinting (Python 3.7+).
+If OpenCV is not installed, video files can still be opened with the system player.
 
 License 📜
 Distributed under the MIT License. See LICENSE for more information.
