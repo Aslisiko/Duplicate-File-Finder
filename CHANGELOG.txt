@@ -1,0 +1,32 @@
+Duplicate File Finder - Version History
+=======================================
+
+Version 2.3 (in development)
+----------------------------
+- Replaced placeholder-only scan filters with labeled fields and persistent hints.
+- Moved the optional filter card below the primary green Scan for duplicates button.
+- Kept filters reachable on shorter windows with a scrollable sidebar.
+- Aligned result column headings with the file, location, size, date, and action columns.
+- Changed the Scan for duplicates button to green.
+
+Version 2.2
+-----------
+- Added comparison across two folders, showing only matches spanning both folders.
+- Added the modern sidebar layout and system light/dark appearance.
+- Added detailed scan progress with phases, percentage, rate, ETA, and current file.
+- Added image thumbnails and optional video thumbnails with OpenCV.
+- Added saved folders and filters, result search and sorting, and Show in Folder actions.
+- Preserved safe trashing behavior, including keeping at least one copy per duplicate group.
+
+Version 2.1
+-----------
+- Added scan cancellation and improved progress updates.
+- Added cross-folder comparison and rejection of overlapping folder selections.
+- Improved Hebrew and mixed right-to-left filename and path display.
+- Improved safe previewing, hard-link handling, and cleanup without rescanning.
+
+Version 2.0
+-----------
+- Established the desktop duplicate finder and its file-scanning workflow.
+- Grouped same-size files and verified duplicates by comparing file contents.
+- Added a results interface for reviewing duplicate groups and cleaning up copies.

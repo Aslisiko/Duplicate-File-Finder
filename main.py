@@ -1,10 +1,11 @@
 """
-Duplicate File Finder — Version 2.2
+Duplicate File Finder — Version 2.3
 ===================================
 Cross-platform (Linux / Windows / macOS) GUI application built with CustomTkinter.
 
-New in v2.2
+New in v2.3
 -----------
+  * Always-visible filter labels and examples in a clearer, modern filter card.
   * Compare duplicates across two selected folders, or scan inside one folder.
   * Modern sidebar layout, saved folder/filter settings, search and sorting.
   * Image and optional video thumbnails with a separate Show in Folder action.
@@ -77,11 +78,13 @@ TEXT_SECONDARY = ("#64748b", "#9BAAB8")
 TEXT_ACCENT    = ("#2878c6", "#5dade2")
 TEXT_WARN      = ("#b7791f", "#e8a838")
 COL_WEIGHTS    = [0, 4, 5, 2, 3, 1]
+COL_MIN_WIDTHS = (43, 130, 200, 70, 110, 125)
+COL_CELL_WIDTHS = {1: 120, 2: 190, 3: 60, 4: 100, 5: 125}
 
 RENDER_BATCH = 100          # duplicate groups drawn per "page"
 SAMPLE_SIZE = 10 * 1_024    # 10 KB
 PROGRESS_INTERVAL = 0.1     # seconds between progress updates
-APP_VERSION = "2.2"
+APP_VERSION = "2.3"
 THUMBNAIL_SIZE = (100, 72)
 IMAGE_EXTENSIONS = {".bmp", ".gif", ".jpeg", ".jpg", ".png", ".tif", ".tiff", ".webp"}
 VIDEO_EXTENSIONS = {".avi", ".m4v", ".mkv", ".mov", ".mp4", ".mpeg", ".mpg", ".wmv"}
@@ -90,6 +93,17 @@ SETTINGS_PATH = (
     / "DuplicateFileFinder"
     / "settings.json"
 )
+
+
+def _configure_result_columns(frame: ctk.CTkFrame) -> None:
+    for col_idx, weight in enumerate(COL_WEIGHTS):
+        frame.grid_columnconfigure(
+            col_idx,
+            weight=weight,
+            minsize=round(frame._apply_widget_scaling(COL_MIN_WIDTHS[col_idx])),
+            uniform="duplicate-results" if col_idx else None,
+        )
+
 
 # Files that must never be "previewed" — opening them could run them.
 RISKY_EXTENSIONS = {
@@ -529,7 +543,7 @@ class Row(NamedTuple):
 
 
 class DuplicateFinderApp(ctk.CTk):
-    """Root window — Duplicate File Finder v2.2."""
+    """Root window — Duplicate File Finder v2.3."""
 
     def __init__(self):
         super().__init__()
@@ -574,11 +588,16 @@ class DuplicateFinderApp(ctk.CTk):
 
     def _build_ui(self):
         """Build a clean sidebar-and-results layout with soft, modern styling."""
-        sidebar = ctk.CTkFrame(
+        sidebar_container = ctk.CTkFrame(
             self, width=300, corner_radius=0, fg_color=("#edf1f7", "#191e27")
         )
-        sidebar.pack(side="left", fill="y")
-        sidebar.pack_propagate(False)
+        sidebar_container.pack(side="left", fill="y")
+        sidebar_container.pack_propagate(False)
+        sidebar = ctk.CTkScrollableFrame(
+            sidebar_container, width=300, corner_radius=0,
+            fg_color=("#edf1f7", "#191e27"),
+        )
+        sidebar.pack(fill="both", expand=True)
 
         ctk.CTkLabel(
             sidebar, text="Duplicate Finder", font=("Segoe UI", 23, "bold"),
@@ -607,7 +626,7 @@ class DuplicateFinderApp(ctk.CTk):
             ).pack(fill="x", padx=12, pady=(10, 0))
             label = ctk.CTkLabel(
                 folder_card, text="Not selected", text_color=TEXT_SECONDARY,
-                anchor="w", justify="left", wraplength=246,
+                anchor="w", justify="left", wraplength=220,
             )
             label.pack(fill="x", padx=12, pady=(4, 8))
             self.dir_labels.append(label)
@@ -618,42 +637,79 @@ class DuplicateFinderApp(ctk.CTk):
             folder_button.pack(fill="x", padx=10, pady=(0, 10))
             self.folder_buttons.append(folder_button)
 
+        self.scan_btn = ctk.CTkButton(
+            sidebar, text="Scan for duplicates", height=42, corner_radius=12,
+            font=("Segoe UI", 13, "bold"), state="disabled",
+            fg_color=("#248a5a", "#238653"),
+            hover_color=("#1f754d", "#1c7046"),
+            command=self._start_scan,
+        )
+        self.scan_btn.pack(fill="x", padx=14, pady=(16, 8))
+        if not TRASH_AVAILABLE:
+            ctk.CTkLabel(
+                sidebar, text="Install Send2Trash to enable safe cleanup.",
+                text_color=TEXT_WARN, wraplength=235, justify="left",
+            ).pack(fill="x", padx=18, pady=(8, 0))
+
         ctk.CTkLabel(
             sidebar, text="FILTERS", font=("Segoe UI", 10, "bold"),
             text_color=TEXT_SECONDARY, anchor="w",
         ).pack(fill="x", padx=22, pady=(18, 8))
-        self.ext_entry = ctk.CTkEntry(
-            sidebar, placeholder_text="Extensions: jpg, png, pdf", height=36,
+        filter_card = ctk.CTkFrame(
+            sidebar, corner_radius=14, fg_color=("#ffffff", "#222a36")
         )
-        self.ext_entry.pack(fill="x", padx=14, pady=4)
-        self.min_size_entry = ctk.CTkEntry(
-            sidebar, placeholder_text="Minimum size (e.g. 10 MB)", height=36,
+        filter_card.pack(fill="x", padx=14, pady=(0, 5))
+
+        filter_header = ctk.CTkFrame(filter_card, fg_color="transparent")
+        filter_header.pack(fill="x", padx=11, pady=(10, 8))
+        ctk.CTkLabel(
+            filter_header, text="Refine your scan",
+            font=("Segoe UI", 12, "bold"), anchor="w",
+        ).pack(side="left")
+        ctk.CTkLabel(
+            filter_header, text="OPTIONAL",
+            font=("Segoe UI", 8, "bold"), text_color=TEXT_ACCENT,
+            fg_color=("#e8f2ff", "#243b52"), corner_radius=6,
+        ).pack(side="right")
+
+        filter_fields = ctk.CTkFrame(filter_card, fg_color="transparent")
+        filter_fields.pack(fill="x", padx=11, pady=(0, 4))
+
+        def add_filter_field(label: str, hint: str, example: str) -> ctk.CTkEntry:
+            field = ctk.CTkFrame(filter_fields, fg_color="transparent")
+            field.pack(fill="x", pady=(0, 8))
+            label_row = ctk.CTkFrame(field, fg_color="transparent")
+            label_row.pack(fill="x")
+            ctk.CTkLabel(
+                label_row, text=label, font=("Segoe UI", 10, "bold"),
+                anchor="w",
+            ).pack(side="left")
+            ctk.CTkLabel(
+                label_row, text=hint, font=("Segoe UI", 9),
+                text_color=TEXT_SECONDARY, anchor="e",
+            ).pack(side="right")
+            entry = ctk.CTkEntry(
+                field, placeholder_text=example, height=32, corner_radius=9,
+            )
+            entry.pack(fill="x", pady=(3, 0))
+            return entry
+
+        self.ext_entry = add_filter_field(
+            "File extensions", "Comma-separated", "e.g. jpg, png, pdf",
         )
-        self.min_size_entry.pack(fill="x", padx=14, pady=4)
-        self.max_size_entry = ctk.CTkEntry(
-            sidebar, placeholder_text="Maximum size (e.g. 2 GB)", height=36,
+        self.min_size_entry = add_filter_field(
+            "Minimum size", "Keep files above", "e.g. 10 MB",
         )
-        self.max_size_entry.pack(fill="x", padx=14, pady=4)
-        self.exclude_entry = ctk.CTkEntry(
-            sidebar, placeholder_text="Exclude folders", height=36,
+        self.max_size_entry = add_filter_field(
+            "Maximum size", "Keep files below", "e.g. 2 GB",
         )
-        self.exclude_entry.pack(fill="x", padx=14, pady=4)
+        self.exclude_entry = add_filter_field(
+            "Exclude folders", "Names or paths", "e.g. cache, temp",
+        )
         self.filter_entries = [
             self.ext_entry, self.min_size_entry,
             self.max_size_entry, self.exclude_entry,
         ]
-
-        self.scan_btn = ctk.CTkButton(
-            sidebar, text="Scan for duplicates", height=42, corner_radius=12,
-            font=("Segoe UI", 13, "bold"), state="disabled",
-            command=self._start_scan,
-        )
-        self.scan_btn.pack(fill="x", padx=14, pady=(22, 8))
-        if not TRASH_AVAILABLE:
-            ctk.CTkLabel(
-                sidebar, text="Install Send2Trash to enable safe cleanup.",
-                text_color=TEXT_WARN, wraplength=255, justify="left",
-            ).pack(fill="x", padx=18, pady=(8, 0))
 
         content = ctk.CTkFrame(self, fg_color="transparent", corner_radius=0)
         content.pack(side="left", fill="both", expand=True, padx=22, pady=20)
@@ -746,15 +802,22 @@ class DuplicateFinderApp(ctk.CTk):
         self.sort_menu.pack(side="right")
 
         column_headers = ctk.CTkFrame(content, fg_color="transparent")
-        column_headers.pack(fill="x", padx=8, pady=(0, 5))
-        for label, weight in (
-            ("FILE", 4), ("LOCATION", 5), ("SIZE", 2),
-            ("MODIFIED", 2), ("ACTIONS", 2),
+        column_headers.pack(fill="x", padx=4, pady=(0, 5))
+        header_table = ctk.CTkFrame(column_headers, fg_color="transparent")
+        # Match the scrollable result rows' canvas and card insets.
+        header_table.pack(fill="x", padx=(20, 22))
+        _configure_result_columns(header_table)
+        for col_idx, label in (
+            (1, "FILE"), (2, "LOCATION"), (3, "SIZE"),
+            (4, "MODIFIED"), (5, "ACTIONS"),
         ):
             ctk.CTkLabel(
-                column_headers, text=label, anchor="w",
+                header_table, text=label,
+                anchor="e" if col_idx == 5 else "w",
                 font=("Segoe UI", 9, "bold"), text_color=TEXT_SECONDARY,
-            ).pack(side="left", expand=True, fill="x", padx=(0, weight * 3))
+            ).grid(
+                row=0, column=col_idx, padx=(0, 8), pady=(0, 0), sticky="ew",
+            )
 
         self.scroll_frame = ctk.CTkScrollableFrame(
             content, label_text="", corner_radius=14,
@@ -1206,10 +1269,7 @@ class DuplicateFinderApp(ctk.CTk):
         )
         group_frame.pack(fill="x", padx=4, pady=(8, 0))
 
-        for col_idx, weight in enumerate(COL_WEIGHTS):
-            group_frame.grid_columnconfigure(
-                col_idx, weight=weight, minsize=28 if col_idx == 0 else 55,
-            )
+        _configure_result_columns(group_frame)
 
         header_frame = ctk.CTkFrame(group_frame, fg_color="transparent")
         header_frame.grid(
@@ -1266,10 +1326,7 @@ class DuplicateFinderApp(ctk.CTk):
                 row=base_row, column=0, columnspan=6,
                 sticky="ew", padx=6, pady=(2, 0),
             )
-            for col_idx, weight in enumerate(COL_WEIGHTS):
-                row_frame.grid_columnconfigure(
-                    col_idx, weight=weight, minsize=28 if col_idx == 0 else 55,
-                )
+            _configure_result_columns(row_frame)
 
             # Col 0 — Checkbox
             cb = ctk.CTkCheckBox(
@@ -1296,6 +1353,7 @@ class DuplicateFinderApp(ctk.CTk):
                 row_frame, text=display_name, text_color=name_color,
                 fg_color="transparent", font=("", 12, "bold"),
                 anchor="e" if is_rtl else "w", wraplength=260,
+                width=COL_CELL_WIDTHS[1],
             ).grid(row=0, column=1, padx=(0, 8), pady=8, sticky="ew")
 
             # Col 2 — Parent path (BiDi-corrected)
@@ -1303,23 +1361,27 @@ class DuplicateFinderApp(ctk.CTk):
                 row_frame, text=display_path(file_path.parent),
                 text_color=TEXT_SECONDARY, fg_color="transparent",
                 font=("", 11), anchor="e" if is_rtl else "w", wraplength=280,
+                width=COL_CELL_WIDTHS[2],
             ).grid(row=0, column=2, padx=(0, 8), pady=8, sticky="ew")
 
             # Col 3 — File size
             ctk.CTkLabel(
                 row_frame, text=format_size(size_bytes), text_color=TEXT_ACCENT,
                 fg_color="transparent", font=("", 11), anchor="center",
+                width=COL_CELL_WIDTHS[3],
             ).grid(row=0, column=3, padx=(0, 8), pady=8, sticky="ew")
 
             # Col 4 — Last modified date
             ctk.CTkLabel(
                 row_frame, text=format_date(mtime) if mtime else "—",
                 text_color=TEXT_SECONDARY, fg_color="transparent",
-                font=("", 11), anchor="w",
+                font=("", 11), anchor="w", width=COL_CELL_WIDTHS[4],
             ).grid(row=0, column=4, padx=(0, 8), pady=8, sticky="ew")
 
             # Col 5 — Preview button
-            actions = ctk.CTkFrame(row_frame, fg_color="transparent")
+            actions = ctk.CTkFrame(
+                row_frame, fg_color="transparent", width=COL_CELL_WIDTHS[5],
+            )
             actions.grid(row=0, column=5, padx=(0, 6), pady=6, sticky="e")
             ctk.CTkButton(
                 actions, text="Preview", width=62, height=28,

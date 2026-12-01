@@ -1,6 +1,6 @@
 # Duplicate File Finder — Help
 
-Version: 2.2
+Version: 2.3
 Platform: Linux / Windows (also works on macOS)
 
 ## What this app does
@@ -52,12 +52,16 @@ python main.py
 ## How to use
 
 1. Choose **Folder 1**. Optionally choose **Folder 2** to compare across both trees.
-2. Click **Scan for duplicates**. Folder 2 comparisons only show matches spanning both folders.
-3. Follow scan steps, progress, rate, and ETA; pause or cancel if needed.
-4. Review duplicate groups in the results list.
-5. Search/sort results, or use **Select older** / **Select newer** to choose copies to remove.
-6. Use **Preview** to open a file with its system app, or **Folder** to show its location.
-7. Click **Move to Trash** to send selected files to Trash/Recycle Bin.
+2. Optionally set filters in **Refine your scan**, below the Scan button. Their labels and hints stay visible while you type:
+   - **File extensions:** include only matching types, such as `jpg, png, pdf`.
+   - **Minimum size** / **Maximum size:** use values such as `10 MB` or `2 GB`.
+   - **Exclude folders:** enter folder names or relative paths, such as `cache, temp`.
+3. Click **Scan for duplicates**. Folder 2 comparisons only show matches spanning both folders.
+4. Follow scan steps, progress, rate, and ETA; pause or cancel if needed.
+5. Review duplicate groups in the results list.
+6. Search/sort results, or use **Select older** / **Select newer** to choose copies to remove.
+7. Use **Preview** to open a file with its system app, or **Folder** to show its location.
+8. Click **Move to Trash** to send selected files to Trash/Recycle Bin.
 
 The app updates results after trashing without rescanning. It refuses to trash every copy in a duplicate group.
 Image thumbnails use Pillow; video thumbnails require optional OpenCV.
@@ -73,6 +77,7 @@ Image thumbnails use Pillow; video thumbnails require optional OpenCV.
 - In each group, the **oldest file name is highlighted** (amber color) when dates differ.
 - Search and sort apply to all scan results; smart selection covers all visible matches, including groups not yet rendered.
 - The last folders and filter/search preferences are saved locally.
+- On shorter windows, scroll the sidebar to reach all folder and filter controls.
 
 ---
 
